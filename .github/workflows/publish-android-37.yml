@@ -29,10 +29,11 @@ jobs:
           sha256sum --check "$APK_NAME.sha256"
           mapfile -t signers < <(printf '%s\n' "$ANDROID_HOME"/build-tools/*/apksigner | sort -V)
           signer="${signers[-1]}"
+          printf "Using Android signing tool: %s\n" "$signer"
           test -x "$signer"
-          "$signer" verify --print-certs "$APK_NAME" > signer.txt
+          "$signer" verify --print-certs "$APK_NAME" | tee signer.txt
           test "$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' signer.txt)" = "8078a3ef73c15ea2d72f78c48c2901ca0cc4f5ac04a2f18165caef385da0439c"
-          "${signer%/apksigner}/aapt" dump badging "$APK_NAME" > package.txt
+          "${signer%/apksigner}/aapt" dump badging "$APK_NAME" | tee package.txt
           grep -Fq "package: name='app.savdo.inventory' versionCode='37' versionName='0.18.3'" package.txt
       - name: Upload to the existing draft and verify GitHub's digest
         shell: bash
