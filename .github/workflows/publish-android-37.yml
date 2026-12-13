@@ -1,0 +1,54 @@
+name: Publish verified StockLive build 37
+on:
+  push:
+    branches: [codex/android-37-upload]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: rasulboliev/stocklive-downloads
+      APK_URL: https://expo.dev/artifacts/eas/Z0WAAa2sQqsS6bOnx0sgcU0UHi00F5wgBaNdhGbr8DE.apk
+      APK_NAME: StockLive-0.18.3-37-production.apk
+      APK_SHA256: e29228baf961ace0c5a89f12db22fe608e1f82fc37844aebd3b4422046844659
+      TAG: v0.18.3-37
+    steps:
+      - name: Download and verify the exact signed installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' "$APK_URL" --output "$APK_NAME"
+          printf '%s  %s\n' "$APK_SHA256" "$APK_NAME" > "$APK_NAME.sha256"
+          sha256sum --check "$APK_NAME.sha256"
+          mapfile -t signers < <(printf '%s\n' "$ANDROID_HOME"/build-tools/*/apksigner | sort -V)
+          signer="${signers[-1]}"
+          test -x "$signer"
+          "$signer" verify --print-certs "$APK_NAME" > signer.txt
+          test "$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' signer.txt)" = "8078a3ef73c15ea2d72f78c48c2901ca0cc4f5ac04a2f18165caef385da0439c"
+          "${signer%/apksigner}/aapt" dump badging "$APK_NAME" > package.txt
+          grep -Fq "package: name='app.savdo.inventory' versionCode='37' versionName='0.18.3'" package.txt
+      - name: Upload to the existing draft and verify GitHub's digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api "repos/$GH_REPO/releases/479971504" > release.json
+          jq -e '.draft == true and .tag_name == "v0.18.3-37"' release.json
+          count="$(jq --arg name "$APK_NAME" '[.assets[] | select(.name == $name)] | length' release.json)"
+          if [ "$count" = 0 ]; then
+            gh release upload "$TAG" "$APK_NAME"
+          fi
+          gh api "repos/$GH_REPO/releases/479971504" > release.json
+          jq -e --arg name "$APK_NAME" --arg digest "sha256:$APK_SHA256" '.assets[] | select(.name == $name) | .state == "uploaded" and .size == 112287690 and .digest == $digest' release.json
+          jq -e '.assets[] | select(.name == "StockLive-0.18.3-37-production.apk.sha256") | .state == "uploaded" and .digest == "sha256:6029ae2fcb60ddfb0bca8d4909f33a59f12a4deb3061a3fcf0cee1d92a805e5a"' release.json
+      - name: Publish the verified installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release edit "$TAG" --draft=false --latest
+          gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -Fx false
+          printf 'Published StockLive 0.18.3 (37), with its SHA-256 and production signing certificate verified.\n' >> "$GITHUB_STEP_SUMMARY"
