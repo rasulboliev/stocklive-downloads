@@ -32,7 +32,7 @@ jobs:
           printf "Using Android signing tool: %s\n" "$signer"
           test -x "$signer"
           "$signer" verify --print-certs "$APK_NAME" | tee signer.txt
-          test "$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' signer.txt)" = "8078a3ef73c15ea2d72f78c48c2901ca0cc4f5ac04a2f18165caef385da0439c"
+          test "$(awk '/certificate SHA-256 digest:/ { print $NF }' signer.txt | sort -u)" = "8078a3ef73c15ea2d72f78c48c2901ca0cc4f5ac04a2f18165caef385da0439c"
           "${signer%/apksigner}/aapt" dump badging "$APK_NAME" | tee package.txt
           grep -Fq "package: name='app.savdo.inventory' versionCode='37' versionName='0.18.3'" package.txt
       - name: Upload to the existing draft and verify GitHub's digest
