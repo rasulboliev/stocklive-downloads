@@ -13,7 +13,7 @@ jobs:
       GH_REPO: rasulboliev/stocklive-downloads
       APK_URL: https://expo.dev/artifacts/eas/Z0WAAa2sQqsS6bOnx0sgcU0UHi00F5wgBaNdhGbr8DE.apk
       APK_NAME: StockLive-0.18.3-37-production.apk
-      APK_SHA256: e29228baf961ace0c5a89f12db22fe608e1f82fc37844aebd3b4422046844659
+      APK_SHA256: e29228baf961ace0c5a89f12db22fe608e1f82fc37844aebd3b44220418a747b
       TAG: v0.18.3-37
     steps:
       - name: Download and verify the exact signed installer
