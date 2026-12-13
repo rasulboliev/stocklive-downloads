@@ -23,6 +23,9 @@ jobs:
           cd "$RUNNER_TEMP"
           curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' "$APK_URL" --output "$APK_NAME"
           printf '%s  %s\n' "$APK_SHA256" "$APK_NAME" > "$APK_NAME.sha256"
+          wc -c "$APK_NAME"
+          file "$APK_NAME"
+          sha256sum "$APK_NAME"
           sha256sum --check "$APK_NAME.sha256"
           mapfile -t signers < <(printf '%s\n' "$ANDROID_HOME"/build-tools/*/apksigner | sort -V)
           signer="${signers[-1]}"
